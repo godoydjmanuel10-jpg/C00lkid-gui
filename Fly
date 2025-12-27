@@ -1,0 +1,134 @@
+-- Fly Script
+-- Made by Manuel
+
+local player = game.Players.LocalPlayer
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local gui = Instance.new("ScreenGui")
+gui.Parent = player:WaitForChild("PlayerGui")
+
+-- FLY BUTTON
+local flyButton = Instance.new("TextButton")
+flyButton.Size = UDim2.new(0,120,0,50)
+flyButton.Position = UDim2.new(0,20,0,50)
+flyButton.Text = "Fly"
+flyButton.BackgroundColor3 = Color3.fromRGB(0,170,255)
+flyButton.TextColor3 = Color3.new(1,1,1)
+flyButton.TextScaled = true
+flyButton.Parent = gui
+
+-- SPEED UP BUTTON
+local speedUpButton = Instance.new("TextButton")
+speedUpButton.Size = UDim2.new(0,50,0,50)
+speedUpButton.Position = UDim2.new(0,150,0,50)
+speedUpButton.Text = "+"
+speedUpButton.BackgroundColor3 = Color3.fromRGB(0,255,0)
+speedUpButton.TextColor3 = Color3.new(1,1,1)
+speedUpButton.TextScaled = true
+speedUpButton.Parent = gui
+
+-- SPEED DOWN BUTTON
+local speedDownButton = Instance.new("TextButton")
+speedDownButton.Size = UDim2.new(0,50,0,50)
+speedDownButton.Position = UDim2.new(0,210,0,50)
+speedDownButton.Text = "-"
+speedDownButton.BackgroundColor3 = Color3.fromRGB(255,0,0)
+speedDownButton.TextColor3 = Color3.new(1,1,1)
+speedDownButton.TextScaled = true
+speedDownButton.Parent = gui
+
+-- UP BUTTON (mobile)
+local upButton = Instance.new("TextButton")
+upButton.Size = UDim2.new(0,50,0,50)
+upButton.Position = UDim2.new(0,150,0,120)
+upButton.Text = "↑"
+upButton.BackgroundColor3 = Color3.fromRGB(0,255,255)
+upButton.TextColor3 = Color3.new(1,1,1)
+upButton.TextScaled = true
+upButton.Parent = gui
+
+-- DOWN BUTTON (mobile)
+local downButton = Instance.new("TextButton")
+downButton.Size = UDim2.new(0,50,0,50)
+downButton.Position = UDim2.new(0,210,0,120)
+downButton.Text = "↓"
+downButton.BackgroundColor3 = Color3.fromRGB(255,0,255)
+downButton.TextColor3 = Color3.new(1,1,1)
+downButton.TextScaled = true
+downButton.Parent = gui
+
+-- VARIABLES
+local flying = false
+local speed = 50
+local bodyVelocity, bodyGyro
+
+-- TOGGLE FLY
+flyButton.MouseButton1Click:Connect(function()
+    flying = not flying
+    local character = player.Character or player.CharacterAdded:Wait()
+    local hrp = character:WaitForChild("HumanoidRootPart")
+    local humanoid = character:WaitForChild("Humanoid")
+
+    if flying then
+        bodyVelocity = Instance.new("BodyVelocity")
+        bodyVelocity.MaxForce = Vector3.new(1e5,1e5,1e5)
+        bodyVelocity.Velocity = Vector3.new(0,0,0)
+        bodyVelocity.Parent = hrp
+
+        bodyGyro = Instance.new("BodyGyro")
+        bodyGyro.MaxTorque = Vector3.new(1e5,1e5,1e5)
+        bodyGyro.CFrame = hrp.CFrame
+        bodyGyro.Parent = hrp
+
+        humanoid.PlatformStand = true
+        flyButton.Text = "Stop Fly"
+    else
+        if bodyVelocity then bodyVelocity:Destroy() end
+        if bodyGyro then bodyGyro:Destroy() end
+        humanoid.PlatformStand = false
+        flyButton.Text = "Fly"
+    end
+end)
+
+-- SPEED CONTROL
+speedUpButton.MouseButton1Click:Connect(function()
+    speed = math.min(200, speed + 10)
+end)
+
+speedDownButton.MouseButton1Click:Connect(function()
+    speed = math.max(10, speed - 10)
+end)
+
+-- MOBILE UP/DOWN
+local upPressed = false
+local downPressed = false
+upButton.MouseButton1Click:Connect(function() upPressed = not upPressed end)
+downButton.MouseButton1Click:Connect(function() downPressed = not downPressed end)
+
+-- FLY MOVEMENT
+RunService.RenderStepped:Connect(function()
+    if flying and bodyVelocity then
+        local character = player.Character
+        if not character then return end
+        local hrp = character:FindFirstChild("HumanoidRootPart")
+        if not hrp then return end
+
+        local cam = workspace.CurrentCamera
+        local moveDir = Vector3.new(0,0,0)
+
+        -- PC Controls
+        if UIS:IsKeyDown(Enum.KeyCode.W) then moveDir = moveDir + cam.CFrame.LookVector end
+        if UIS:IsKeyDown(Enum.KeyCode.S) then moveDir = moveDir - cam.CFrame.LookVector end
+        if UIS:IsKeyDown(Enum.KeyCode.A) then moveDir = moveDir - cam.CFrame.RightVector end
+        if UIS:IsKeyDown(Enum.KeyCode.D) then moveDir = moveDir + cam.CFrame.RightVector end
+        if UIS:IsKeyDown(Enum.KeyCode.Space) then moveDir = moveDir + Vector3.new(0,1,0) end
+        if UIS:IsKeyDown(Enum.KeyCode.LeftShift) then moveDir = moveDir - Vector3.new(0,1,0) end
+
+        -- Mobile Controls
+        if upPressed then moveDir = moveDir + Vector3.new(0,1,0) end
+        if downPressed then moveDir = moveDir - Vector3.new(0,1,0) end
+
+        bodyVelocity.Velocity = moveDir.Unit * speed
+        bodyGyro.CFrame = cam.CFrame
+    end
+end)
